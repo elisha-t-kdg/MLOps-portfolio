@@ -1,3 +1,4 @@
+
 import hydra
 import mlflow
 import tensorflow as tf
@@ -12,6 +13,7 @@ from flower_classifier.flower_model import (
     flatten_config,
     log_training_history,
     plot_training_history,
+    plot_confusion_matrix,
 )
 
 
@@ -46,12 +48,27 @@ def main(cfg: DictConfig):
         )
 
         log_training_history(history)
-        plot_training_history(history)
+        mlflow.log_figure(plot_training_history(history), "plots/training_history.png")
 
         # evaluate on the test set
-        evaluate_model(dnn_model, test_set, image_cat)
+        results = evaluate_model(dnn_model, test_set, image_cat)
 
-        # log model
+        # Log test metrics
+        mlflow.log_metrics({
+            "test_loss": float(results["test_loss"]),
+            "test_accuracy": float(results["test_accuracy"]),
+        })
+
+        # Log confusion matrix
+        mlflow.log_figure(
+            plot_confusion_matrix(results["confusion_matrix"], image_cat),
+            "plots/confusion_matrix.png",
+        )
+
+        # Log classification report
+        mlflow.log_text(results["report"], "classification_report.txt")
+
+        # Log model
         mlflow.keras.log_model(dnn_model, name="model")
 
 
