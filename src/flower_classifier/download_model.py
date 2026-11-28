@@ -1,9 +1,17 @@
-"""Download the final evaluated version model by its run_id."""
+"""Download the final model from MLflow."""
+import os
+
 import mlflow
+from dotenv import load_dotenv
 
-mlflow.set_tracking_uri("http://127.0.0.1:8080")
+load_dotenv()
 
-run_id = "beec9f270b1047ebbb129a7f3d852155"
+mlflow.set_tracking_uri(os.getenv("MLFLOW_TRACKING_URI"))
+
+run_id = os.getenv("MLFLOW_RUN_ID")
+
+if not run_id:
+    raise ValueError("MLFLOW_RUN_ID is not configured in the environment.")
 
 model_path = mlflow.artifacts.download_artifacts(
     run_id=run_id,
