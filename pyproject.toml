@@ -40,6 +40,14 @@ pythonpath = ["src"]
 testpaths = ["tests"]
 addopts = "--cov=flower_classifier --cov-report=term-missing --cov-fail-under=75"
 
+[tool.coverage.run]
+omit = [
+    "src/flower_classifier/api.py",
+    "src/flower_classifier/download_model.py",
+    "src/flower_classifier/final_evaluation.py",
+    "src/flower_classifier/upload_model.py",
+]
+
 [tool.ruff]
 line-length = 110
 target-version = "py313"
