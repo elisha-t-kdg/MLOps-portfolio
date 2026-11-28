@@ -15,7 +15,7 @@ from omegaconf import DictConfig, OmegaConf
 from sklearn.metrics import ConfusionMatrixDisplay, classification_report, confusion_matrix
 from tensorflow import keras
 
-from flower_classifier.flower_data import load_datasets
+from flower_classifier.flower_data import load_train_validation_datasets
 
 
 def build_model(model_cfg):
@@ -168,9 +168,10 @@ def predict_image(dnn_model, image_path, image_cat, height, width):
     return predicted_class
 
 
+
 @hydra.main(version_base="1.3", config_path="../../conf", config_name="config")
 def main(cfg: DictConfig):
-    """Train and evaluate the model, and track params, metrics, plots and model in MLflow."""
+    """Train the model using training and validation data and track the experiment."""
     mlflow.set_tracking_uri(cfg.mlflow.tracking_uri)
     mlflow.set_experiment(cfg.mlflow.experiment_name)
 
@@ -178,40 +179,36 @@ def main(cfg: DictConfig):
         mlflow.log_params(flatten_config(OmegaConf.to_container(cfg, resolve=True)))
         mlflow.set_tag("data_version", get_data_version(cfg.data.processed_dir))
 
-        train_set, validation_set, test_set, image_cat = load_datasets(cfg.data, cfg.seed)
+        train_set, validation_set, image_cat = load_train_validation_datasets(
+            cfg.data, cfg.seed
+        )
+
         keras.utils.set_random_seed(cfg.seed)
         dnn_model = build_model(cfg.model)
 
         early_stopping = cfg.model.early_stopping
         history = train_model(
-            dnn_model, train_set, validation_set, cfg.model.epochs,
-            patience=early_stopping.patience, monitor=early_stopping.monitor,
+            dnn_model,
+            train_set,
+            validation_set,
+            cfg.model.epochs,
+            patience=early_stopping.patience,
+            monitor=early_stopping.monitor,
         )
 
         log_training_history(history)
+
         mlflow.log_metrics({
             "epochs_trained": len(history.history["loss"]),
             "best_epoch": int(np.argmin(history.history[early_stopping.monitor])) + 1,
         })
+
         mlflow.log_figure(plot_training_history(history), "plots/training_history.png")
 
-        results = evaluate_model(dnn_model, test_set, image_cat)
-        mlflow.log_metrics({
-            "test_loss": float(results["test_loss"]),
-            "test_accuracy": float(results["test_accuracy"]),
-        })
-        mlflow.log_figure(
-            plot_confusion_matrix(results["confusion_matrix"], image_cat),
-            "plots/confusion_matrix.png",
-        )
-        mlflow.log_text(results["report"], "classification_report.txt")
-
+        # Log the trained model so it can be retrieved and compared later.
         mlflow.keras.log_model(dnn_model, name="model")
-
-        test_dir = pathlib.Path(cfg.data.processed_dir) / "test"
-        sample_image = next((test_dir / "sunflowers").glob("*"))
-        predict_image(dnn_model, sample_image, image_cat, cfg.data.image_height, cfg.data.image_width)
 
 
 if __name__ == "__main__":
     main()
+

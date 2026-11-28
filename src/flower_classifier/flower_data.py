@@ -129,6 +129,29 @@ def load_datasets(data_cfg, seed):
     return train_set, validation_set, test_set, image_cat
 
 
+def load_train_validation_datasets(data_cfg, seed):
+    """Load only the training and validation datasets for model development."""
+    data_dir = pathlib.Path(data_cfg.processed_dir)
+    image_size = (data_cfg.image_height, data_cfg.image_width)
+
+    train_set = tf.keras.preprocessing.image_dataset_from_directory(
+        data_dir / "train",
+        seed=seed,
+        image_size=image_size,
+        batch_size=data_cfg.batch_size)
+
+    validation_set = tf.keras.preprocessing.image_dataset_from_directory(
+        data_dir / "val",
+        shuffle=False,
+        image_size=image_size,
+        batch_size=data_cfg.batch_size)
+
+    image_cat = train_set.class_names
+
+    return train_set, validation_set, image_cat
+
+
+
 @hydra.main(version_base="1.3", config_path="../../conf", config_name="config")
 def main(cfg: DictConfig):
     """Standalone entry point: build the augmented dataset on disk from the DVC-tracked raw data."""
