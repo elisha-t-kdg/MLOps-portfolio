@@ -1,24 +1,24 @@
-
+"""Run the final evaluation of the selected flower classification model."""
 import hydra
 import mlflow
 import tensorflow as tf
-
 from omegaconf import DictConfig
 
 from flower_classifier.flower_data import load_datasets
 from flower_classifier.flower_model import (
     build_model,
-    train_model,
     evaluate_model,
     flatten_config,
     log_training_history,
-    plot_training_history,
     plot_confusion_matrix,
+    plot_training_history,
+    train_model,
 )
 
 
 @hydra.main(config_path="../../conf", config_name="config", version_base=None)
 def main(cfg: DictConfig):
+    """Train the selected model and evaluate it on the test dataset."""
     mlflow.set_tracking_uri(cfg.mlflow.tracking_uri)
     mlflow.set_experiment(cfg.mlflow.experiment_name)
 
