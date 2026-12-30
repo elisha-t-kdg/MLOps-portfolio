@@ -138,7 +138,8 @@ def test_plot_confusion_matrix():
     assert fig.axes[0].get_title() == "Confusion matrix (test set)"
 
 
-def test_log_training_history(tmp_path):
+def test_log_training_history(tmp_path, monkeypatch):
+    monkeypatch.delenv("MLFLOW_RUN_ID", raising=False)
     mlflow.set_tracking_uri(f"sqlite:///{tmp_path / 'mlflow.db'}")
 
     with mlflow.start_run() as run:
