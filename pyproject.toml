@@ -10,7 +10,7 @@ readme = "README.md"
 requires-python = ">=3.13"
 dependencies = [
     "tensorflow>=2.21",
-    "numpy",
+    "numpy<2.6",
     "pillow",
     "opencv-python-headless",
     "fastapi",
