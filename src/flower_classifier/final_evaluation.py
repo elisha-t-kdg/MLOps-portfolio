@@ -2,13 +2,14 @@
 import hydra
 import mlflow
 import tensorflow as tf
-from omegaconf import DictConfig
+from omegaconf import DictConfig, OmegaConf
 
 from flower_classifier.flower_data import load_datasets
 from flower_classifier.flower_model import (
     build_model,
     evaluate_model,
     flatten_config,
+    get_data_version,
     log_training_history,
     plot_confusion_matrix,
     plot_training_history,
@@ -25,7 +26,8 @@ def main(cfg: DictConfig):
     with mlflow.start_run(run_name="final_evaluation"):
 
         # Log the configuration used
-        mlflow.log_params(flatten_config(cfg))
+        mlflow.log_params(flatten_config(OmegaConf.to_container(cfg, resolve=True)))
+        mlflow.set_tag("data_version", get_data_version(cfg.data.processed_dir))
 
         # Set random seed
         tf.keras.utils.set_random_seed(cfg.seed)
