@@ -1,0 +1,32 @@
+# Version control and editor
+.git
+.github
+.idea
+
+# Python leftovers
+**/__pycache__
+**/*.egg-info
+.pytest_cache
+.ruff_cache
+.coverage
+
+# Data and DVC
+.dvc
+data
+
+# Hydra outputs
+outputs
+multirun
+
+# MLflow
+mlartifacts
+mlflow.db
+
+# Saved models (the app downloads its model from Hugging Face)
+models
+
+# Private settings
+.env
+
+# Tests
+tests
