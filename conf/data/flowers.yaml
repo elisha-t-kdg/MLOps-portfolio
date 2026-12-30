@@ -4,6 +4,12 @@ image_height: 180
 image_width: 180
 load_padding: 20                      # load images 20px larger so RandomCrop has room
 batch_size: 32
+class_names:
+  - daisy
+  - dandelion
+  - roses
+  - sunflowers
+  - tulips
 split:
   train: 0.7
   val: 0.15

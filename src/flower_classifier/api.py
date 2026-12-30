@@ -8,11 +8,15 @@ import tensorflow as tf
 from dotenv import load_dotenv
 from fastapi import FastAPI, File, HTTPException, UploadFile
 from huggingface_hub import hf_hub_download
+from hydra import compose, initialize
 from PIL import Image
 
 load_dotenv()
 
 MODEL_REPO = os.getenv("HF_REPO_ID")
+
+with initialize(version_base="1.3", config_path="../../conf"):
+    cfg = compose(config_name="config")
 
 
 @asynccontextmanager
@@ -43,7 +47,6 @@ def health_check():
     return {"status": "healthy"}
 
 
-CLASS_NAMES = ["daisy", "dandelion", "roses", "sunflowers", "tulips"]
 @app.post("/predict")
 async def predict(file: UploadFile = File(...)):
     """Predict the flower class from an uploaded image."""
@@ -55,7 +58,7 @@ async def predict(file: UploadFile = File(...)):
             detail="Invalid image file.",
         ) from exc
 
-    image = image.resize((180, 180))
+    image = image.resize((cfg.data.image_width, cfg.data.image_height))
 
     image_array = np.array(image, dtype=np.float32)
     image_array = np.expand_dims(image_array, axis=0)
@@ -66,7 +69,7 @@ async def predict(file: UploadFile = File(...)):
     confidence = float(predictions[0][predicted_index])
 
     return {
-        "prediction": CLASS_NAMES[predicted_index],
+        "prediction": cfg.data.class_names[predicted_index],
         "confidence": confidence,
     }
 
