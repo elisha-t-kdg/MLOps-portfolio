@@ -8,3 +8,7 @@ seed: 123
 mlflow:
   tracking_uri: http://127.0.0.1:8080
   experiment_name: flower-classifier
+
+paths:
+  downloaded_model: models/final
+  hf_model: models/hf_model
