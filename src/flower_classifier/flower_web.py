@@ -7,6 +7,7 @@ import numpy as np
 import tensorflow as tf
 from dotenv import load_dotenv
 from fastapi import FastAPI, File, HTTPException, UploadFile
+from fastapi.responses import HTMLResponse
 from huggingface_hub import hf_hub_download
 from hydra import compose, initialize
 from PIL import Image
@@ -39,6 +40,22 @@ app = FastAPI(
     title="Flower Classification API",
     lifespan=lifespan,
 )
+
+
+@app.get("/", response_class=HTMLResponse)
+def upload_page():
+    """Show the page where a flower photo can be uploaded."""
+    return """
+    <html>
+        <body>
+            <h1>Flower classifier</h1>
+            <form action="/predict" method="post" enctype="multipart/form-data">
+                <input type="file" name="file" accept="image/*" required>
+                <button type="submit">Predict</button>
+            </form>
+        </body>
+    </html>
+    """
 
 
 @app.get("/health")
