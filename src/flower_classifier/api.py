@@ -3,10 +3,12 @@
 import os
 from contextlib import asynccontextmanager
 
+import numpy as np
 import tensorflow as tf
 from dotenv import load_dotenv
-from fastapi import FastAPI
+from fastapi import FastAPI, File, HTTPException, UploadFile
 from huggingface_hub import hf_hub_download
+from PIL import Image
 
 load_dotenv()
 
@@ -39,3 +41,32 @@ app = FastAPI(
 def health_check():
     """Check whether the API is running."""
     return {"status": "healthy"}
+
+
+CLASS_NAMES = ["daisy", "dandelion", "roses", "sunflowers", "tulips"]
+@app.post("/predict")
+async def predict(file: UploadFile = File(...)):
+    """Predict the flower class from an uploaded image."""
+    try:
+        image = Image.open(file.file).convert("RGB")
+    except Exception as exc:
+        raise HTTPException(
+            status_code=400,
+            detail="Invalid image file.",
+        ) from exc
+
+    image = image.resize((180, 180))
+
+    image_array = np.array(image, dtype=np.float32)
+    image_array = np.expand_dims(image_array, axis=0)
+
+    predictions = app.state.model.predict(image_array)
+
+    predicted_index = int(np.argmax(predictions[0]))
+    confidence = float(predictions[0][predicted_index])
+
+    return {
+        "prediction": CLASS_NAMES[predicted_index],
+        "confidence": confidence,
+    }
+
