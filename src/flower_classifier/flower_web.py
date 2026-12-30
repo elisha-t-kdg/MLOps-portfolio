@@ -46,13 +46,91 @@ app = FastAPI(
 def upload_page():
     """Show the page where a flower photo can be uploaded."""
     return """
-    <html>
+    <!DOCTYPE html>
+    <html lang="en">
+        <head>
+            <meta charset="utf-8">
+            <meta name="viewport" content="width=device-width, initial-scale=1">
+            <title>Flower classifier</title>
+            <style>
+                body {
+                    margin: 0;
+                    padding: 48px 16px;
+                    background: #eef3ec;
+                    color: #26352a;
+                    font-family: "Segoe UI", system-ui, sans-serif;
+                }
+                main {
+                    max-width: 420px;
+                    margin: 0 auto;
+                    padding: 32px;
+                    background: white;
+                    border-radius: 12px;
+                }
+                h1 { margin: 0 0 8px; font-size: 28px; }
+                p { margin: 0 0 24px; line-height: 1.5; }
+                input { width: 100%; margin-bottom: 16px; font: inherit; }
+                img { width: 100%; margin-bottom: 16px; border-radius: 8px; }
+                button {
+                    width: 100%;
+                    padding: 12px;
+                    border: 0;
+                    border-radius: 8px;
+                    background: #2f6b43;
+                    color: white;
+                    font: inherit;
+                    font-weight: 600;
+                    cursor: pointer;
+                }
+                button:hover { background: #255636; }
+                button:disabled { background: #6b7d70; cursor: wait; }
+                #result { margin: 24px 0 0; font-size: 20px; font-weight: 600; text-align: center; }
+                #result:empty { display: none; }
+            </style>
+        </head>
         <body>
-            <h1>Flower classifier</h1>
-            <form action="/predict" method="post" enctype="multipart/form-data">
-                <input type="file" name="file" accept="image/*" required>
-                <button type="submit">Predict</button>
-            </form>
+            <main>
+                <h1>Flower classifier</h1>
+                <p>Upload a photo of a daisy, dandelion, rose, sunflower or tulip.</p>
+                <form action="/predict" method="post" enctype="multipart/form-data">
+                    <input type="file" name="file" accept="image/*" aria-label="Flower photo" required>
+                    <img id="preview" alt="Your chosen photo" hidden>
+                    <button type="submit">Predict</button>
+                </form>
+                <p id="result" role="status"></p>
+            </main>
+            <script>
+                const form = document.querySelector("form");
+                const button = document.querySelector("button");
+                const preview = document.getElementById("preview");
+                const result = document.getElementById("result");
+
+                // Show the chosen photo and clear the previous result
+                form.file.addEventListener("change", () => {
+                    const photo = form.file.files[0];
+                    preview.hidden = !photo;
+                    if (photo) preview.src = URL.createObjectURL(photo);
+                    result.textContent = "";
+                });
+
+                // Send the photo to /predict and show the answer on this page
+                form.addEventListener("submit", async (event) => {
+                    event.preventDefault();
+                    button.disabled = true;
+                    result.textContent = "Looking at your photo...";
+                    try {
+                        const body = new FormData(form);
+                        const response = await fetch("/predict", { method: "POST", body });
+                        const data = await response.json();
+                        result.textContent = response.ok
+                            ? `${data.prediction} (${(data.confidence * 100).toFixed(1)}% sure)`
+                            : data.detail;
+                    } catch {
+                        result.textContent = "Something went wrong. Please try again.";
+                    }
+                    button.disabled = false;
+                });
+            </script>
         </body>
     </html>
     """
