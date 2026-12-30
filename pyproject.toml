@@ -22,6 +22,8 @@ dependencies = [
     "scikit-learn",
     "matplotlib",
     "pyyaml",
+    "huggingface_hub",
+    "python-dotenv",
 ]
 
 [project.optional-dependencies]
